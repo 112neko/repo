@@ -9,18 +9,20 @@ permissions:
   id-token: write
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Unpack
         run: unzip -o '*.zip' -x '.github/*'
       - name: Install tools
         run: |
-          brew install make ldid dpkg xz
-          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
-      - name: Install Theos and SDK
+          sudo apt-get update
+          sudo apt-get install -y build-essential fakeroot rsync perl libxml2 libtinfo6 dpkg-dev
+      - name: Install Theos, toolchain, SDK
         run: |
           git clone --depth=1 --recursive https://github.com/theos/theos.git "$HOME/theos"
+          mkdir -p "$HOME/theos/toolchain"
+          curl -fsSL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz | tar -xJf - -C "$HOME/theos/toolchain/"
           git clone --depth=1 --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
           git -C /tmp/sdks sparse-checkout set iPhoneOS16.5.sdk
           cp -R /tmp/sdks/iPhoneOS16.5.sdk "$HOME/theos/sdks/"
@@ -45,7 +47,7 @@ jobs:
             echo "Description: Tweaks by 112neko"
             echo "SHA256:"
             for f in Packages Packages.gz Packages.bz2; do
-              echo " $(shasum -a 256 $f | cut -d' ' -f1) $(wc -c < $f | tr -d ' ') $f"
+              echo " $(sha256sum $f | cut -d' ' -f1) $(wc -c < $f) $f"
             done
           } > Release
           echo "112neko's repository" > index.html
