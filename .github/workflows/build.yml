@@ -29,6 +29,13 @@ jobs:
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build
         run: make clean package FINALPACKAGE=1 PACKAGE_VERSION=0.1.${{ github.run_number }}
+      - name: Verify package contents
+        run: |
+          set -eux
+          for deb in packages/*.deb; do
+            echo "Checking $deb"
+            dpkg-deb -c "$deb"
+          done
       - name: Make APT repo
         run: |
           mkdir -p repo/debs
